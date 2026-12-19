@@ -1,0 +1,9 @@
+{
+  "network": "Ethereum Sepolia",
+  "chainId": 11155111,
+  "contractName": "FileRegistry",
+  "contractAddress": "0x2882ACd04992883CDB920caD37e653000F41C07D",
+  "deployerAddress": "0x527b705BE2BD3Ff7fd962d4354E473367387e0fF",
+  "deploymentTransaction": "0x0a0ac744cb1943c9a3a69821f14b205f90e39471b1d97071ab19ccb25c26b8fc",
+  "compilerVersion": "0.8.24"
+}

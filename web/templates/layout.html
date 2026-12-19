@@ -1,0 +1,301 @@
+{{ define "layout" }}
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ .Title }} — BlockVault</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("bv-theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved || (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root,
+    [data-theme="light"] {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dce3ec;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #526071;
+      --accent: #0f4c81;
+      --accent-hover: #0b3961;
+      --accent-soft: rgba(15, 76, 129, 0.09);
+      --code-bg: #eef2f7;
+      --code-text: #1e293b;
+      --danger: #b91c1c;
+      --danger-hover: #991b1b;
+      --secondary: #475569;
+      --secondary-hover: #334155;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+      --err-border: #fecaca;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.04);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --border: #334155;
+      --border-strong: #475569;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --code-bg: #0f172a;
+      --code-text: #bae6fd;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --secondary: #475569;
+      --secondary-hover: #64748b;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --ok-text: #34d399;
+      --ok-border: rgba(16, 185, 129, 0.35);
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-text: #fbbf24;
+      --warn-border: rgba(245, 158, 11, 0.35);
+      --err-bg: rgba(239, 68, 68, 0.16);
+      --err-text: #f87171;
+      --err-border: rgba(239, 68, 68, 0.35);
+      --shadow: 0 8px 24px rgba(2, 6, 23, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .nav-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+    .brand-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: var(--surface-alt);
+    }
+    .nav-links a.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
+
+    main {
+      max-width: 1080px;
+      margin: 26px auto 48px;
+      padding: 0 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td {
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+    }
+
+    code {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      border: 0;
+      padding: 8px 13px;
+      border-radius: 8px;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background-color 0.15s ease, transform 0.05s ease;
+    }
+    [data-theme="dark"] button,
+    [data-theme="dark"] .btn:not(.btn-danger):not(.btn-secondary) {
+      color: #082f49;
+    }
+    button:hover, .btn:hover { background: var(--accent-hover); }
+    button:active, .btn:active { transform: translateY(1px); }
+
+    .btn-danger { background: var(--danger); color: #fff !important; }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-secondary { background: var(--secondary); color: #fff !important; }
+    .btn-secondary:hover { background: var(--secondary-hover); }
+
+    .notice, .error {
+      padding: 12px 15px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .notice { background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .error { background: var(--err-bg); color: var(--err-text); border: 1px solid var(--err-border); }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-left">
+        <a class="brand" href="/">
+          <span>BlockVault</span>
+          <span class="brand-pill">Sepolia</span>
+        </a>
+        <div class="nav-links">
+          <a href="/" class="{{ if eq .ActivePage "dashboard" }}active{{ end }}">Dashboard</a>
+          <a href="/transactions" class="{{ if eq .ActivePage "transactions" }}active{{ end }}">Riwayat Transaksi</a>
+        </div>
+      </div>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Ganti tema">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">Dark Mode</span>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    {{ if .FlashNotice }}<div class="notice">{{ .FlashNotice }}</div>{{ end }}
+    {{ if .FlashError }}<div class="error">{{ .FlashError }}</div>{{ end }}
+    {{ template "content" . }}
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("themeToggle");
+      var icon = document.getElementById("themeIcon");
+      var label = document.getElementById("themeLabel");
+
+      function syncButton(theme) {
+        if (theme === "dark") {
+          icon.textContent = "☀️";
+          label.textContent = "Light Mode";
+        } else {
+          icon.textContent = "🌙";
+          label.textContent = "Dark Mode";
+        }
+      }
+
+      var current = document.documentElement.getAttribute("data-theme") || "light";
+      syncButton(current);
+
+      btn.addEventListener("click", function () {
+        var now = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", now);
+        try { localStorage.setItem("bv-theme", now); } catch (e) {}
+        syncButton(now);
+      });
+    })();
+  </script>
+</body>
+</html>
+{{ end }}

@@ -1,0 +1,162 @@
+{{ define "content" }}
+<style>
+  .tx-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .tx-title {
+    margin: 0 0 4px 0;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-confirmed { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+  .badge-pending { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .badge-failed { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+  tbody tr:hover { background: var(--surface-alt); }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .table-wrap table { border-collapse: separate; border-spacing: 0; }
+  .table-wrap tbody tr:last-child td { border-bottom: 0; }
+
+  .tx-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tx-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    word-break: break-all;
+  }
+  .tx-link:hover { text-decoration: underline; }
+  .copy-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--border-strong);
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+  .copy-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 32px 12px;
+  }
+  .muted { color: var(--text-muted); font-size: 12px; }
+</style>
+
+<div class="card">
+  <div class="tx-header">
+    <div>
+      <h1 class="tx-title">Riwayat Transaksi Blockchain</h1>
+      <div class="muted">Daftar transaksi registrasi hash ke <code>FileRegistry.sol</code> pada jaringan Ethereum Sepolia.</div>
+    </div>
+    <a class="btn btn-secondary" href="/">Kembali ke Dashboard</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu (UTC)</th>
+          <th>File</th>
+          <th>SHA-256</th>
+          <th>Status</th>
+          <th>Transaction Hash</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Data }}
+        <tr>
+          <td><code>{{ .CreatedAt }}</code></td>
+          <td>
+            <div style="font-weight: 700;">{{ .OriginalName }}</div>
+            <div class="muted">ID: <code>{{ shortHash .ID }}</code></div>
+          </td>
+          <td><code>{{ shortHash .SHA256 }}</code></td>
+          <td>
+            {{ if eq .BlockchainStatus "confirmed" }}
+              <span class="badge badge-confirmed">confirmed</span>
+            {{ else if eq .BlockchainStatus "pending_tx" }}
+              <span class="badge badge-pending">pending_tx</span>
+            {{ else }}
+              <span class="badge badge-failed">{{ .BlockchainStatus }}</span>
+            {{ end }}
+          </td>
+          <td>
+            {{ if .BlockchainTxHash }}
+              <div class="tx-cell">
+                <a class="tx-link" href="{{ etherscanTx .BlockchainTxHash }}" target="_blank" rel="noopener noreferrer">
+                  <code>{{ shortHash .BlockchainTxHash }}</code>
+                </a>
+                <button type="button" class="copy-btn" data-copy-text="{{ .BlockchainTxHash }}">Salin</button>
+              </div>
+            {{ else }}
+              <span class="muted">Belum ada tx hash</span>
+            {{ end }}
+          </td>
+          <td>
+            <a class="btn btn-secondary" href="/files/{{ .ID }}">Detail</a>
+          </td>
+        </tr>
+        {{ else }}
+        <tr>
+          <td colspan="6" class="empty-state">Belum ada riwayat transaksi.</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  (function () {
+    document.querySelectorAll(".copy-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var text = btn.getAttribute("data-copy-text") || "";
+        if (!text) return;
+        var original = btn.textContent;
+        var done = function () {
+          btn.textContent = "Tersalin";
+          setTimeout(function () { btn.textContent = original; }, 1200);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {});
+        }
+      });
+    });
+  })();
+</script>
+{{ end }}

@@ -1,0 +1,276 @@
+{{ define "content" }}
+<style>
+  .detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .detail-title {
+    margin: 0 0 6px 0;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+    word-break: break-word;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .meta-item {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+  }
+  .meta-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .meta-label {
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .meta-value {
+    color: var(--text);
+    font-size: 14px;
+    word-break: break-all;
+  }
+  .copy-btn {
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--border-strong);
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+  }
+  .copy-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-confirmed { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+  .badge-pending { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .badge-failed { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .verify-box {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-alt);
+  }
+  .verify-box.is-valid {
+    border-color: var(--ok-border);
+    background: var(--ok-bg);
+  }
+  .verify-box.is-alert {
+    border-color: var(--err-border);
+    background: var(--err-bg);
+  }
+  .note-box {
+    margin-top: 18px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .tx-link {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .tx-link:hover { text-decoration: underline; }
+  .muted { color: var(--text-muted); font-size: 13px; }
+</style>
+
+{{ with .Data }}
+  {{ $file := .File }}
+
+  <div class="card">
+    <div class="detail-header">
+      <div>
+        <h1 class="detail-title">{{ $file.OriginalName }}</h1>
+        <div class="muted">
+          ID File: <code id="fileIdVal">{{ $file.ID }}</code>
+          <button type="button" class="copy-btn" data-copy-target="fileIdVal">Salin</button>
+        </div>
+      </div>
+      <a class="btn btn-secondary" href="/">Kembali ke Dashboard</a>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">Stored Name (storage/uploads)</span>
+        </div>
+        <div class="meta-value"><code>{{ $file.StoredName }}</code></div>
+      </div>
+
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">MIME Type</span>
+        </div>
+        <div class="meta-value">{{ $file.MimeType }}</div>
+      </div>
+
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">Ukuran File</span>
+        </div>
+        <div class="meta-value">{{ formatBytes $file.Size }} ({{ $file.Size }} bytes)</div>
+      </div>
+
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">Waktu Upload (UTC)</span>
+        </div>
+        <div class="meta-value">{{ $file.CreatedAt }}</div>
+      </div>
+
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">Status Blockchain</span>
+        </div>
+        <div class="meta-value">
+          {{ if eq $file.BlockchainStatus "confirmed" }}
+            <span class="badge badge-confirmed">confirmed</span>
+          {{ else if eq $file.BlockchainStatus "pending_tx" }}
+            <span class="badge badge-pending">pending_tx</span>
+          {{ else }}
+            <span class="badge badge-failed">{{ $file.BlockchainStatus }}</span>
+          {{ end }}
+        </div>
+      </div>
+
+      <div class="meta-item">
+        <div class="meta-top">
+          <span class="meta-label">Transaction Hash (Sepolia)</span>
+          {{ if $file.BlockchainTxHash }}
+            <button type="button" class="copy-btn" data-copy-text="{{ $file.BlockchainTxHash }}">Salin</button>
+          {{ end }}
+        </div>
+        <div class="meta-value">
+          {{ if $file.BlockchainTxHash }}
+            <a class="tx-link" href="{{ etherscanTx $file.BlockchainTxHash }}" target="_blank" rel="noopener noreferrer">
+              <code>{{ shortHash $file.BlockchainTxHash }}</code>
+            </a>
+          {{ else }}
+            <span class="muted">Belum tersedia</span>
+          {{ end }}
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-item" style="margin-top: 12px;">
+      <div class="meta-top">
+        <span class="meta-label">SHA-256 Metadata (SQLite)</span>
+        <button type="button" class="copy-btn" data-copy-target="origHashVal">Salin</button>
+      </div>
+      <div class="meta-value"><code id="origHashVal">{{ $file.SHA256 }}</code></div>
+    </div>
+
+    <div class="actions">
+      <form method="POST" action="/files/{{ $file.ID }}/verify" style="display: inline;">
+        <button type="submit">Verifikasi Integritas On-Chain</button>
+      </form>
+      <form method="POST" action="/files/{{ $file.ID }}/delete" style="display: inline;" onsubmit="return confirm('Hapus file fisik dan metadata SQLite? Record di Sepolia tetap immutable.');">
+        <button type="submit" class="btn btn-danger">Hapus Lokal</button>
+      </form>
+    </div>
+
+    {{ with .Verification }}
+      <div class="verify-box {{ if eq .IntegrityStatus "valid" }}is-valid{{ else }}is-alert{{ end }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px;">
+          <strong>Hasil Verifikasi Terakhir</strong>
+          <span class="badge {{ if eq .IntegrityStatus "valid" }}badge-confirmed{{ else }}badge-failed{{ end }}">
+            {{ .IntegrityStatus }}
+          </span>
+        </div>
+        <div style="margin-bottom: 12px;">{{ .Message }}</div>
+
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="meta-label">Integrity Status</div>
+            <div class="meta-value"><code>{{ .IntegrityStatus }}</code></div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Database Match</div>
+            <div class="meta-value"><code>{{ .DatabaseMatch }}</code></div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Blockchain Verified</div>
+            <div class="meta-value"><code>{{ .BlockchainVerified }}</code></div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Current SHA-256</div>
+            <div class="meta-value"><code>{{ .CurrentSHA256 }}</code></div>
+          </div>
+        </div>
+      </div>
+    {{ end }}
+
+    <div class="note-box">
+      <strong>Catatan Immutability:</strong> Tombol <em>Hapus Lokal</em> hanya menghapus file di <code>storage/uploads</code> dan baris metadata di SQLite. Jejak hash pada smart contract <code>FileRegistry.sol</code> di Ethereum Sepolia tetap tercatat secara permanen.
+    </div>
+  </div>
+{{ end }}
+
+<script>
+  (function () {
+    document.querySelectorAll(".copy-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var text = btn.getAttribute("data-copy-text");
+        if (!text) {
+          var targetId = btn.getAttribute("data-copy-target");
+          var el = targetId ? document.getElementById(targetId) : null;
+          text = el ? el.textContent.trim() : "";
+        }
+        if (!text) return;
+
+        var original = btn.textContent;
+        var done = function () {
+          btn.textContent = "Tersalin";
+          setTimeout(function () { btn.textContent = original; }, 1200);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {});
+        }
+      });
+    });
+  })();
+</script>
+{{ end }}

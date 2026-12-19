@@ -1,0 +1,215 @@
+{{ define "content" }}
+<style>
+  .page-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .page-title { margin: 0 0 4px 0; font-size: 24px; letter-spacing: -0.02em; }
+  .page-sub { margin: 0; color: var(--text-muted); font-size: 14px; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .stat-card {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 0;
+  }
+  .stat-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--accent);
+  }
+  .stat-card.ok::before { background: var(--ok-text); }
+  .stat-card.warn::before { background: var(--warn-text); }
+
+  .stat-label { color: var(--text-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1.1; }
+
+  .upload-box {
+    border: 1.5px dashed var(--border-strong);
+    background: var(--surface-alt);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .upload-inputs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    flex: 1 1 360px;
+  }
+  .file-name-hint {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .badge-confirmed { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+  .badge-pending { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .badge-failed { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+  tbody tr:hover { background: var(--surface-alt); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .table-wrap table { border-collapse: separate; border-spacing: 0; }
+  .table-wrap tbody tr:last-child td { border-bottom: 0; }
+
+  .tx-link { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .tx-link:hover { text-decoration: underline; }
+  .empty-state { text-align: center; color: var(--text-muted); padding: 32px 12px; }
+  .muted { color: var(--text-muted); font-size: 12px; }
+</style>
+
+{{ with .Data }}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Dashboard Integritas File</h1>
+    <p class="page-sub">Pencatatan SHA-256 ke SQLite dan verifikasi immutable pada smart contract <code>FileRegistry.sol</code>.</p>
+  </div>
+  <span class="badge badge-confirmed">Sepolia Testnet Active</span>
+</div>
+
+<div class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-label">Total File Terdaftar</div>
+    <div class="stat-value">{{ .TotalFiles }}</div>
+  </div>
+  <div class="card stat-card ok">
+    <div class="stat-label">On-Chain Confirmed</div>
+    <div class="stat-value">{{ .ConfirmedCount }}</div>
+  </div>
+  <div class="card stat-card warn">
+    <div class="stat-label">Pending / Failed Tx</div>
+    <div class="stat-value">{{ .IssueCount }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin: 0 0 6px 0; font-size: 18px;">Upload &amp; Daftarkan File ke Sepolia</h2>
+  <p class="muted" style="margin: 0 0 14px 0;">
+    File disimpan ke <code>storage/uploads</code>, dihitung SHA-256, lalu dikirim ke blockchain. Batas ukuran: <strong>10 MB</strong>.
+  </p>
+
+  <form class="upload-box" method="POST" action="/upload" enctype="multipart/form-data">
+    <div class="upload-inputs">
+      <input type="file" id="uploadInput" name="file" required>
+      <span class="file-name-hint" id="selectedFileText">Pilih dokumen PDF, DOCX, atau berkas lain.</span>
+    </div>
+    <button type="submit">Upload &amp; Register</button>
+  </form>
+</div>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;">
+    <h2 style="margin: 0; font-size: 18px;">Daftar File</h2>
+    <span class="muted">Metadata SQLite &amp; status transaksi Sepolia</span>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nama File</th>
+          <th>Ukuran</th>
+          <th>SHA-256</th>
+          <th>Status Chain</th>
+          <th>Tx Hash</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .Files }}
+        <tr>
+          <td>
+            <div style="font-weight: 700;">{{ .OriginalName }}</div>
+            <div class="muted">ID: <code>{{ shortHash .ID }}</code></div>
+          </td>
+          <td>{{ formatBytes .Size }}</td>
+          <td><code>{{ shortHash .SHA256 }}</code></td>
+          <td>
+            {{ if eq .BlockchainStatus "confirmed" }}
+              <span class="badge badge-confirmed">confirmed</span>
+            {{ else if eq .BlockchainStatus "pending_tx" }}
+              <span class="badge badge-pending">pending_tx</span>
+            {{ else }}
+              <span class="badge badge-failed">{{ .BlockchainStatus }}</span>
+            {{ end }}
+          </td>
+          <td>
+            {{ if .BlockchainTxHash }}
+              <a class="tx-link" href="{{ etherscanTx .BlockchainTxHash }}" target="_blank" rel="noopener noreferrer">
+                <code>{{ shortHash .BlockchainTxHash }}</code>
+              </a>
+            {{ else }}
+              <span class="muted">-</span>
+            {{ end }}
+          </td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-secondary" href="/files/{{ .ID }}">Detail</a>
+              <form method="POST" action="/files/{{ .ID }}/verify" style="display: inline;">
+                <button type="submit">Verify</button>
+              </form>
+              <form method="POST" action="/files/{{ .ID }}/delete" style="display: inline;" onsubmit="return confirm('Hapus file dan metadata lokal? Record di Sepolia tetap immutable.');">
+                <button type="submit" class="btn btn-danger">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {{ else }}
+        <tr>
+          <td colspan="6" class="empty-state">Belum ada file yang di-upload.</td>
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
+</div>
+{{ end }}
+
+<script>
+  (function () {
+    var input = document.getElementById("uploadInput");
+    var hint = document.getElementById("selectedFileText");
+    if (!input || !hint) return;
+    input.addEventListener("change", function () {
+      if (input.files && input.files.length > 0) {
+        hint.textContent = "Terpilih: " + input.files[0].name;
+      } else {
+        hint.textContent = "Pilih dokumen PDF, DOCX, atau berkas lain.";
+      }
+    });
+  })();
+</script>
+{{ end }}
